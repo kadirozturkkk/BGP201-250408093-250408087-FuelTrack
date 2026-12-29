@@ -7,6 +7,7 @@ import TabNavigator from './TabNavigator';
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import FillFormScreen from '../screens/FillFormScreen';
+import VehicleFormScreen from '../screens/VehicleFormScreen';
 import { LoadingView } from '../components/StatusViews';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -29,6 +30,11 @@ export default function AppNavigator() {
               name="FillForm"
               component={FillFormScreen}
               options={({ route }) => ({ title: route.params?.fillId ? 'Dolumu düzenle' : 'Yakıt aldım' })}
+            />
+            <Stack.Screen
+              name="VehicleForm"
+              component={VehicleFormScreen}
+              options={({ route }) => ({ title: route.params?.vehicleId ? 'Aracı düzenle' : 'Yeni araç' })}
             />
           </>
         ) : (

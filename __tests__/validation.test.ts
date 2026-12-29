@@ -2,6 +2,7 @@ import {
   validateEmail,
   validatePassword,
   validateFillForm,
+  validateVehicleForm,
 } from '../src/utils/validation';
 
 describe('giriş doğrulama', () => {
@@ -41,5 +42,29 @@ describe('dolum formu', () => {
 
   test('tarih biçimi kontrol edilir', () => {
     expect(validateFillForm({ ...ok, date: '10.12.2026' }, false).date).toBeTruthy();
+  });
+});
+
+describe('araç formu', () => {
+  const ok = { brand: 'Mercedes', model: 'CLK 200', year: '2004', plate: '06 ABC 123' };
+
+  test('geçerli form hatasız', () => {
+    expect(validateVehicleForm(ok)).toEqual({});
+  });
+
+  test('marka ve model zorunlu', () => {
+    const errors = validateVehicleForm({ ...ok, brand: ' ', model: '' });
+    expect(errors.brand).toBeTruthy();
+    expect(errors.model).toBeTruthy();
+  });
+
+  test('yıl mantıklı aralıkta olmalı', () => {
+    expect(validateVehicleForm({ ...ok, year: '1800' }).year).toBeTruthy();
+    expect(validateVehicleForm({ ...ok, year: 'abc' }).year).toBeTruthy();
+  });
+
+  test('plaka biçimi', () => {
+    expect(validateVehicleForm({ ...ok, plate: 'XYZ' }).plate).toBeTruthy();
+    expect(validateVehicleForm({ ...ok, plate: '34abc1234' }).plate).toBeUndefined();
   });
 });

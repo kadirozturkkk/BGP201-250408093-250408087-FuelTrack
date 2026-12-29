@@ -2,6 +2,8 @@
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+// Türk plakası: 2 rakam il kodu + 1-3 harf + 2-4 rakam (ör. 06 ABC 123)
+const PLATE_REGEX = /^(0[1-9]|[1-7][0-9]|8[01])\s?[A-Z]{1,3}\s?\d{2,4}$/;
 
 // "34,5" gibi virgüllü girişleri de sayıya çevirir
 export function parseNumber(text: string): number {
@@ -71,6 +73,38 @@ export function validateFillForm(
     }
   } else if (isNaN(trip) || trip < 0) {
     errors.tripKm = 'Geçerli bir km girin';
+  }
+
+  return errors;
+}
+
+export interface VehicleFormValues {
+  brand: string;
+  model: string;
+  year: string;
+  plate: string;
+}
+
+export function validateVehicleForm(
+  values: VehicleFormValues,
+): FormErrors<VehicleFormValues> {
+  const errors: FormErrors<VehicleFormValues> = {};
+  const currentYear = new Date().getFullYear();
+
+  if (!values.brand.trim()) {
+    errors.brand = 'Marka boş bırakılamaz';
+  }
+  if (!values.model.trim()) {
+    errors.model = 'Model boş bırakılamaz';
+  }
+
+  const year = Number(values.year);
+  if (!Number.isInteger(year) || year < 1950 || year > currentYear + 1) {
+    errors.year = `Yıl 1950 ile ${currentYear + 1} arasında olmalı`;
+  }
+
+  if (!PLATE_REGEX.test(values.plate.trim().toUpperCase())) {
+    errors.plate = 'Plaka biçimi hatalı (ör. 06 ABC 123)';
   }
 
   return errors;

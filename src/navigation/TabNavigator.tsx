@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { TabParamList } from './types';
 import HomeScreen from '../screens/HomeScreen';
+import VehiclesScreen from '../screens/VehiclesScreen';
 import { COLORS, FONT_SIZES } from '../constants/theme';
 
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -33,6 +34,7 @@ export default function TabNavigator() {
         tabBarIcon: tabIcon(route.name),
       })}>
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Ana Sayfa' }} />
+      <Tab.Screen name="Vehicles" component={VehiclesScreen} options={{ title: 'Araçlar' }} />
     </Tab.Navigator>
   );
 }
