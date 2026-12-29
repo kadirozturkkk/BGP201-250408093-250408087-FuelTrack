@@ -89,11 +89,11 @@ function DataSession({ children, uid }: { children: ReactNode; uid?: string }) {
   };
 
   const saveVehicle = async (input: VehicleInput, id?: string) => {
-    const uid = requireUid();
+    const userId = requireUid();
     if (id) {
-      await vehicleService.updateVehicle(uid, id, input);
+      await vehicleService.updateVehicle(userId, id, input);
     } else {
-      const newId = await vehicleService.addVehicle(uid, input);
+      const newId = await vehicleService.addVehicle(userId, input);
       setSelectedVehicleId(newId);
     }
   };
@@ -103,11 +103,11 @@ function DataSession({ children, uid }: { children: ReactNode; uid?: string }) {
   };
 
   const saveFill = async (input: FillInput, id?: string) => {
-    const uid = requireUid();
+    const userId = requireUid();
     if (id) {
-      await fillService.updateFill(uid, id, input);
+      await fillService.updateFill(userId, id, input);
     } else {
-      await fillService.addFill(uid, input);
+      await fillService.addFill(userId, input);
     }
   };
 

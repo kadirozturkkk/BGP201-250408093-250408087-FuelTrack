@@ -86,7 +86,7 @@ users/{uid}/fills/{fillId}         vehicleId, date, tripKm, liters, totalPrice, 
 
 ```bash
 npx tsc --noEmit   # TypeScript hatası olmamalı
-npm test           # tüketim, doğrulama ve API ayrıştırma testleri
+npm test           # tüketim, doğrulama, API ayrıştırma, biçimlendirme ve harita testleri (26 test)
 ```
 
 ### Telefona APK olarak kurma
