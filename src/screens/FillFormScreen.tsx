@@ -13,6 +13,7 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
 import { useData } from '../context/DataContext';
+import { useFuelPrices } from '../hooks/useFuelPrices';
 import FormInput from '../components/FormInput';
 import CustomButton from '../components/CustomButton';
 import { EmptyView } from '../components/StatusViews';
@@ -23,13 +24,15 @@ import {
   parseNumber,
   validateFillForm,
 } from '../utils/validation';
-import { todayString } from '../utils/format';
+import { formatNumber, todayString } from '../utils/format';
+import { priceForFuel } from '../services/fuelPriceApi';
 import { COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FillForm'>;
 
 export default function FillFormScreen({ navigation, route }: Props) {
   const { fills, vehicles, selectedVehicleId, saveFill, removeFill } = useData();
+  const { prices } = useFuelPrices();
   const editing = fills.find(f => f.id === route.params?.fillId);
   const vehicle = vehicles.find(v => v.id === (editing?.vehicleId ?? selectedVehicleId));
 
@@ -50,6 +53,7 @@ export default function FillFormScreen({ navigation, route }: Props) {
     () => !fills.some(f => f.vehicleId === vehicle?.id && f.id !== editing?.id),
     [fills, vehicle, editing],
   );
+  const pricePerLiter = prices && vehicle ? priceForFuel(prices, vehicle.fuelType) : null;
 
   if (!vehicle) {
     return <EmptyView title="Önce bir araç ekle" />;
@@ -57,6 +61,14 @@ export default function FillFormScreen({ navigation, route }: Props) {
 
   const update = (key: keyof FillFormValues) => (text: string) =>
     setValues(prev => ({ ...prev, [key]: text }));
+
+  // Litre × güncel fiyat ile tutarı otomatik doldurur
+  const fillPriceFromApi = () => {
+    const liters = parseNumber(values.liters);
+    if (pricePerLiter && liters > 0) {
+      setValues(prev => ({ ...prev, totalPrice: (liters * pricePerLiter).toFixed(2) }));
+    }
+  };
 
   const handleSave = async () => {
     const newErrors = validateFillForm(values, isFirstFill);
@@ -136,7 +148,12 @@ export default function FillFormScreen({ navigation, route }: Props) {
           onChangeText={update('totalPrice')}
           error={errors.totalPrice}
           keyboardType="decimal-pad"
+          hint={pricePerLiter ? `Güncel ${vehicle.fuelType} fiyatı: ${formatNumber(pricePerLiter, 2)} ₺/L` : undefined}
         />
+        {pricePerLiter ? (
+          <CustomButton title="Tutarı güncel fiyatla hesapla" variant="secondary" onPress={fillPriceFromApi} />
+        ) : null}
+
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>Depoyu fulledim</Text>
           <Switch value={isFull} onValueChange={setIsFull} trackColor={{ true: COLORS.primary, false: COLORS.border }} />
