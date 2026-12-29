@@ -1,8 +1,10 @@
 import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { Fill, FillInput, Vehicle, VehicleInput } from '../types';
+import { useAuth } from './AuthContext';
+import * as vehicleService from '../services/vehicleService';
+import * as fillService from '../services/fillService';
 
 // Araçlar ve dolumlar tüm ekranlarda bu context üzerinden paylaşılır.
-// Şimdilik veriler bellekte (useState) tutulur; 12. haftada Firestore'a taşınacak.
 interface DataContextValue {
   vehicles: Vehicle[];
   fills: Fill[];
@@ -18,12 +20,41 @@ interface DataContextValue {
 
 const DataContext = createContext<DataContextValue | undefined>(undefined);
 
-const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
 export function DataProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [fills, setFills] = useState<Fill[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
+
+  // Kullanıcı giriş yapınca Firestore'u dinlemeye başla, çıkınca bırak
+  useEffect(() => {
+    if (!user) {
+      setVehicles([]);
+      setFills([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    const stopVehicles = vehicleService.subscribeToVehicles(
+      user.uid,
+      list => {
+        setVehicles(list);
+        setLoading(false);
+      },
+      message => {
+        setError(message);
+        setLoading(false);
+      },
+    );
+    const stopFills = fillService.subscribeToFills(user.uid, setFills, setError);
+    return () => {
+      stopVehicles();
+      stopFills();
+    };
+  }, [user]);
 
   // Seçili araç silinirse ilk araca geç
   useEffect(() => {
@@ -33,31 +64,38 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, [vehicles, selectedVehicleId]);
 
+  const requireUid = (): string => {
+    if (!user) {
+      throw new Error('Oturum açık değil');
+    }
+    return user.uid;
+  };
+
   const saveVehicle = async (input: VehicleInput, id?: string) => {
+    const uid = requireUid();
     if (id) {
-      setVehicles(prev => prev.map(v => (v.id === id ? { ...input, id } : v)));
+      await vehicleService.updateVehicle(uid, id, input);
     } else {
-      const vehicle = { ...input, id: newId() };
-      setVehicles(prev => [...prev, vehicle]);
-      setSelectedVehicleId(vehicle.id);
+      const newId = await vehicleService.addVehicle(uid, input);
+      setSelectedVehicleId(newId);
     }
   };
 
   const removeVehicle = async (id: string) => {
-    setVehicles(prev => prev.filter(v => v.id !== id));
-    setFills(prev => prev.filter(f => f.vehicleId !== id));
+    await vehicleService.deleteVehicle(requireUid(), id);
   };
 
   const saveFill = async (input: FillInput, id?: string) => {
+    const uid = requireUid();
     if (id) {
-      setFills(prev => prev.map(f => (f.id === id ? { ...f, ...input } : f)));
+      await fillService.updateFill(uid, id, input);
     } else {
-      setFills(prev => [...prev, { ...input, id: newId(), createdAt: Date.now() }]);
+      await fillService.addFill(uid, input);
     }
   };
 
   const removeFill = async (id: string) => {
-    setFills(prev => prev.filter(f => f.id !== id));
+    await fillService.deleteFill(requireUid(), id);
   };
 
   return (
@@ -65,8 +103,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       value={{
         vehicles,
         fills,
-        loading: false,
-        error: null,
+        loading,
+        error,
         selectedVehicleId,
         selectVehicle: setSelectedVehicleId,
         saveVehicle,
