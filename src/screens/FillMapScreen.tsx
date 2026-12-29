@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
+import { useData } from '../context/DataContext';
 import { useVehicleFills } from '../hooks/useVehicleFills';
 import { EmptyView, ErrorView, LoadingView } from '../components/StatusViews';
 import { buildMapHtml, MapMarker } from '../utils/mapHtml';
@@ -9,6 +10,7 @@ import { COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 
 // Ek özellik: konumu kaydedilmiş dolumları haritada gösterir
 export default function FillMapScreen() {
+  const { loading, error, retry } = useData();
   const { vehicle, vehicleFills } = useVehicleFills();
   const [mapError, setMapError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -26,6 +28,12 @@ export default function FillMapScreen() {
   );
   const html = useMemo(() => buildMapHtml(markers), [markers]);
 
+  if (loading) {
+    return <LoadingView message="Araçlar ve dolumlar yükleniyor…" />;
+  }
+  if (error) {
+    return <ErrorView message={error} onRetry={retry} />;
+  }
   if (!vehicle) {
     return <EmptyView title="Araç yok" />;
   }

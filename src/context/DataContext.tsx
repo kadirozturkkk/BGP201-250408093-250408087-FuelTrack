@@ -9,6 +9,7 @@ interface DataContextValue {
   vehicles: Vehicle[];
   fills: Fill[];
   loading: boolean;
+  retry: () => void;
   error: string | null;
   selectedVehicleId: string | null;
   selectVehicle: (id: string) => void;
@@ -22,53 +23,69 @@ const DataContext = createContext<DataContextValue | undefined>(undefined);
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  return (
+    <DataSession key={user?.uid ?? 'guest'} uid={user?.uid}>
+      {children}
+    </DataSession>
+  );
+}
+
+function DataSession({ children, uid }: { children: ReactNode; uid?: string }) {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [fills, setFills] = useState<Fill[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [vehiclesReady, setVehiclesReady] = useState(false);
+  const [fillsReady, setFillsReady] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
 
-  // Kullanıcı giriş yapınca Firestore'u dinlemeye başla, çıkınca bırak
+  const loading = !!uid && !error && (!vehiclesReady || !fillsReady);
+  const retry = () => {
+    setVehiclesReady(false);
+    setFillsReady(false);
+    setError(null);
+    setAttempt(n => n + 1);
+  };
+
+  // İki liste de gelmeden boş kayıt veya sıfır tüketim göstermeyelim.
   useEffect(() => {
-    if (!user) {
-      setVehicles([]);
-      setFills([]);
-      setLoading(false);
+    if (!uid) {
       return;
     }
-    setLoading(true);
-    setError(null);
-    const stopVehicles = vehicleService.subscribeToVehicles(
-      user.uid,
-      list => {
-        setVehicles(list);
-        setLoading(false);
-      },
-      message => {
+    let active = true;
+    const fail = (message: string) => {
+      if (active) {
         setError(message);
-        setLoading(false);
-      },
-    );
-    const stopFills = fillService.subscribeToFills(user.uid, setFills, setError);
+      }
+    };
+    const stopVehicles = vehicleService.subscribeToVehicles(uid, list => {
+      if (active) {
+        setVehicles(list);
+        setVehiclesReady(true);
+      }
+    }, fail);
+    const stopFills = fillService.subscribeToFills(uid, list => {
+      if (active) {
+        setFills(list);
+        setFillsReady(true);
+      }
+    }, fail);
     return () => {
+      active = false;
       stopVehicles();
       stopFills();
     };
-  }, [user]);
+  }, [uid, attempt]);
 
-  // Seçili araç silinirse ilk araca geç
-  useEffect(() => {
-    const exists = vehicles.some(v => v.id === selectedVehicleId);
-    if (!exists) {
-      setSelectedVehicleId(vehicles.length > 0 ? vehicles[0].id : null);
-    }
-  }, [vehicles, selectedVehicleId]);
+  const currentId = vehicles.some(v => v.id === selectedVehicleId)
+    ? selectedVehicleId
+    : vehicles[0]?.id ?? null;
 
   const requireUid = (): string => {
-    if (!user) {
+    if (!uid) {
       throw new Error('Oturum açık değil');
     }
-    return user.uid;
+    return uid;
   };
 
   const saveVehicle = async (input: VehicleInput, id?: string) => {
@@ -105,7 +122,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         fills,
         loading,
         error,
-        selectedVehicleId,
+        retry,
+        selectedVehicleId: currentId,
         selectVehicle: setSelectedVehicleId,
         saveVehicle,
         removeVehicle,

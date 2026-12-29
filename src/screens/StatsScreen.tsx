@@ -10,7 +10,7 @@ import VehiclePicker from '../components/VehiclePicker';
 import BarRow from '../components/BarRow';
 import StatTile from '../components/StatTile';
 import CustomButton from '../components/CustomButton';
-import { EmptyView } from '../components/StatusViews';
+import { EmptyView, ErrorView, LoadingView } from '../components/StatusViews';
 import { getMonthlyCosts, getSegments } from '../utils/consumption';
 import { formatMonth, formatNumber } from '../utils/format';
 import { COLORS, FONT_SIZES, SPACING } from '../constants/theme';
@@ -21,11 +21,17 @@ type Props = CompositeScreenProps<
 >;
 
 export default function StatsScreen({ navigation }: Props) {
-  const { vehicles } = useData();
+  const { vehicles, loading, error, retry } = useData();
   const { vehicle, vehicleFills, stats } = useVehicleFills();
   const monthly = useMemo(() => getMonthlyCosts(vehicleFills).slice(0, 12), [vehicleFills]);
   const segments = useMemo(() => getSegments(vehicleFills).slice(-8), [vehicleFills]);
 
+  if (loading) {
+    return <LoadingView message="Araçlar ve dolumlar yükleniyor…" />;
+  }
+  if (error) {
+    return <ErrorView message={error} onRetry={retry} />;
+  }
   if (!vehicle) {
     return <EmptyView title="Araç yok" message="İstatistik için önce araç ve dolum ekle." />;
   }

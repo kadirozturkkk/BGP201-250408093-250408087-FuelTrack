@@ -6,10 +6,11 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
 import { useVehicleFills } from '../hooks/useVehicleFills';
 import { useData } from '../context/DataContext';
+import CustomButton from '../components/CustomButton';
 import VehiclePicker from '../components/VehiclePicker';
 import ChipGroup from '../components/ChipGroup';
 import FillItem from '../components/FillItem';
-import { EmptyView, LoadingView } from '../components/StatusViews';
+import { EmptyView, ErrorView, LoadingView } from '../components/StatusViews';
 import { getSegments, sortFills } from '../utils/consumption';
 import { formatDate } from '../utils/format';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../constants/theme';
@@ -28,7 +29,7 @@ const FILTERS: { value: FilterType; label: string }[] = [
 ];
 
 export default function FillHistoryScreen({ navigation }: Props) {
-  const { loading } = useData();
+  const { loading, error, retry } = useData();
   const { vehicle, vehicleFills } = useVehicleFills();
   const [filter, setFilter] = useState<FilterType>('all');
   const [search, setSearch] = useState('');
@@ -58,7 +59,10 @@ export default function FillHistoryScreen({ navigation }: Props) {
   }, [vehicleFills, filter, search]);
 
   if (loading) {
-    return <LoadingView />;
+    return <LoadingView message="Araçlar ve dolumlar yükleniyor…" />;
+  }
+  if (error) {
+    return <ErrorView message={error} onRetry={retry} />;
   }
   if (!vehicle) {
     return <EmptyView title="Araç yok" message="Araçlar sekmesinden aracını ekle." />;
@@ -89,10 +93,24 @@ export default function FillHistoryScreen({ navigation }: Props) {
           visibleFills.length > 0 ? <Text style={styles.header}>Sağdaki sayı: L/100 km</Text> : undefined
         }
         ListEmptyComponent={
-          <EmptyView
-            title={vehicleFills.length === 0 ? 'Henüz dolum yok' : 'Sonuç bulunamadı'}
-            message={vehicleFills.length === 0 ? 'Ana sayfadan "Yakıt aldım" ile ekle.' : 'Aramayı veya filtreyi değiştir.'}
-          />
+          vehicleFills.length === 0 ? (
+            <View>
+              <EmptyView title="Henüz dolum yok" message="Bu araç için ilk yakıt alımını kaydet." />
+              <CustomButton title="Dolum ekle" onPress={() => navigation.navigate('FillForm')} />
+            </View>
+          ) : (
+            <View>
+              <EmptyView title="Sonuç bulunamadı" message="Tarih veya dolum türü eşleşmedi." />
+              <CustomButton
+                title="Aramayı ve filtreyi temizle"
+                variant="secondary"
+                onPress={() => {
+                  setSearch('');
+                  setFilter('all');
+                }}
+              />
+            </View>
+          )
         }
       />
     </View>

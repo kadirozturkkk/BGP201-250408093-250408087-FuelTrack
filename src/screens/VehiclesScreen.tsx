@@ -15,15 +15,15 @@ type Props = CompositeScreenProps<
 >;
 
 export default function VehiclesScreen({ navigation }: Props) {
-  const { vehicles, fills, loading, error, selectedVehicleId, selectVehicle } = useData();
+  const { vehicles, fills, loading, error, selectedVehicleId, selectVehicle, retry } = useData();
+
 
   if (loading) {
-    return <LoadingView />;
+    return <LoadingView message="Araçlar ve dolumlar yükleniyor…" />;
   }
-  if (error && vehicles.length === 0) {
-    return <ErrorView message={error} />;
+  if (error) {
+    return <ErrorView message={error} onRetry={retry} />;
   }
-
   return (
     <View style={styles.screen}>
       <FlatList

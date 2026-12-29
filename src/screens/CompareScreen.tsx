@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useData } from '../context/DataContext';
 import BarRow from '../components/BarRow';
-import { EmptyView } from '../components/StatusViews';
+import { EmptyView, ErrorView, LoadingView } from '../components/StatusViews';
 import { calculateStats } from '../utils/consumption';
 import { formatNumber } from '../utils/format';
 import { FillStats, Vehicle } from '../types';
@@ -46,12 +46,18 @@ function CompareSection({ title, rows, pick, unit, digits }: {
 }
 
 export default function CompareScreen() {
-  const { vehicles, fills } = useData();
+  const { vehicles, fills, loading, error, retry } = useData();
   const rows = useMemo<Row[]>(
     () => vehicles.map(v => ({ vehicle: v, stats: calculateStats(fills.filter(f => f.vehicleId === v.id)) })),
     [vehicles, fills],
   );
 
+  if (loading) {
+    return <LoadingView message="Araçlar ve dolumlar yükleniyor…" />;
+  }
+  if (error) {
+    return <ErrorView message={error} onRetry={retry} />;
+  }
   if (vehicles.length < 2) {
     return <EmptyView title="Karşılaştırma için en az 2 araç gerekli" />;
   }

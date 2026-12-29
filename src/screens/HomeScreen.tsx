@@ -12,7 +12,7 @@ import VehiclePicker from '../components/VehiclePicker';
 import StatTile from '../components/StatTile';
 import FuelPriceCard from '../components/FuelPriceCard';
 import CustomButton from '../components/CustomButton';
-import { EmptyView, LoadingView } from '../components/StatusViews';
+import { EmptyView, ErrorView, LoadingView } from '../components/StatusViews';
 import { formatNumber } from '../utils/format';
 import { COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 
@@ -23,21 +23,23 @@ type Props = CompositeScreenProps<
 
 export default function HomeScreen({ navigation }: Props) {
   const { user } = useAuth();
-  const { loading, error } = useData();
+  const { loading, error, retry } = useData();
   const { vehicle, stats } = useVehicleFills();
   const fuel = useFuelPrices();
 
-  if (loading) {
-    return <LoadingView />;
-  }
 
+  if (loading) {
+    return <LoadingView message="Araçlar ve dolumlar yükleniyor…" />;
+  }
+  if (error) {
+    return <ErrorView message={error} onRetry={retry} />;
+  }
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={fuel.loading} onRefresh={fuel.reload} />}>
       <Text style={styles.greeting}>Merhaba {user?.displayName || 'sürücü'}</Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {!vehicle ? (
         <View>
@@ -94,5 +96,4 @@ const styles = StyleSheet.create({
   vehicleName: { fontSize: FONT_SIZES.title, fontWeight: '800', color: COLORS.text },
   vehicleMeta: { fontSize: FONT_SIZES.body, fontWeight: '400', color: COLORS.textMuted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginVertical: SPACING.sm, marginHorizontal: -SPACING.xs },
-  error: { color: COLORS.error, marginBottom: SPACING.sm },
 });
