@@ -1,11 +1,16 @@
-import React, { createContext, ReactNode, useContext, useState } from 'react';
+import React, { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { AppUser } from '../types';
+import {
+  loginUser,
+  logoutUser,
+  registerUser,
+  subscribeToAuth,
+  updateDisplayName,
+} from '../services/authService';
 
-// Şimdilik oturum sadece uygulama içinde tutulur.
-// Firebase Authentication 12. haftada eklenecek.
 interface AuthContextValue {
   user: AppUser | null;
-  initializing: boolean;
+  initializing: boolean; // uygulama açılırken oturum kontrol ediliyor mu
   register: (name: string, email: string, password: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -16,26 +21,37 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
+  const [initializing, setInitializing] = useState(true);
 
-  const register = async (name: string, email: string, _password: string) => {
-    setUser({ uid: 'local', email: email.trim(), displayName: name.trim() });
+  // Firebase oturum durumunu dinle
+  useEffect(() => {
+    const unsubscribe = subscribeToAuth(firebaseUser => {
+      setUser(firebaseUser);
+      setInitializing(false);
+    });
+    return unsubscribe;
+  }, []);
+
+  const register = async (name: string, email: string, password: string) => {
+    const newUser = await registerUser(name, email, password);
+    setUser(newUser); // displayName hemen görünsün
   };
 
-  const login = async (email: string, _password: string) => {
-    setUser({ uid: 'local', email: email.trim(), displayName: email.split('@')[0] });
+  const login = async (email: string, password: string) => {
+    await loginUser(email, password);
   };
 
   const logout = async () => {
-    setUser(null);
+    await logoutUser();
   };
 
   const changeName = async (name: string) => {
+    await updateDisplayName(name);
     setUser(prev => (prev ? { ...prev, displayName: name.trim() } : prev));
   };
 
   return (
-    <AuthContext.Provider
-      value={{ user, initializing: false, register, login, logout, changeName }}>
+    <AuthContext.Provider value={{ user, initializing, register, login, logout, changeName }}>
       {children}
     </AuthContext.Provider>
   );

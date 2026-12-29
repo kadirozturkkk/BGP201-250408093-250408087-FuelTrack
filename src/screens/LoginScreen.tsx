@@ -13,6 +13,7 @@ import FormInput from '../components/FormInput';
 import CustomButton from '../components/CustomButton';
 import { useAuth } from '../context/AuthContext';
 import { validateEmail, validatePassword } from '../utils/validation';
+import { getAuthErrorMessage } from '../services/authService';
 import { COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
@@ -38,8 +39,8 @@ export default function LoginScreen({ navigation }: Props) {
     try {
       await login(email, password);
       // Başarılı girişte AppNavigator ana ekranlara kendisi geçer
-    } catch {
-      setFormError('Giriş yapılamadı');
+    } catch (error) {
+      setFormError(getAuthErrorMessage(error));
     } finally {
       setLoading(false);
     }

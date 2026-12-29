@@ -6,6 +6,7 @@ import FormInput from '../components/FormInput';
 import CustomButton from '../components/CustomButton';
 import { useAuth } from '../context/AuthContext';
 import { validateEmail, validateName, validatePassword } from '../utils/validation';
+import { getAuthErrorMessage } from '../services/authService';
 import { COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Register'>;
@@ -42,8 +43,8 @@ export default function RegisterScreen({ navigation }: Props) {
     setLoading(true);
     try {
       await register(name, email, password);
-    } catch {
-      setFormError('Kayıt yapılamadı');
+    } catch (error) {
+      setFormError(getAuthErrorMessage(error));
     } finally {
       setLoading(false);
     }
