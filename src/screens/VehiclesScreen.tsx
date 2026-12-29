@@ -1,12 +1,12 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
 import { useData } from '../context/DataContext';
 import CustomButton from '../components/CustomButton';
-import { EmptyView } from '../components/StatusViews';
+import { EmptyView, ErrorView, LoadingView } from '../components/StatusViews';
 import { COLORS, FONT_SIZES, RADIUS, SPACING } from '../constants/theme';
 
 type Props = CompositeScreenProps<
@@ -14,36 +14,70 @@ type Props = CompositeScreenProps<
   NativeStackScreenProps<RootStackParamList>
 >;
 
-// İlk sürüm: araçlar basit liste olarak gösterilir (FlatList 11. haftada)
 export default function VehiclesScreen({ navigation }: Props) {
-  const { vehicles, selectedVehicleId, selectVehicle } = useData();
+  const { vehicles, fills, loading, error, selectedVehicleId, selectVehicle } = useData();
+
+  if (loading) {
+    return <LoadingView />;
+  }
+  if (error && vehicles.length === 0) {
+    return <ErrorView message={error} />;
+  }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      {vehicles.length === 0 ? <EmptyView title="Kayıtlı araç yok" /> : null}
-      {vehicles.map(v => (
-        <Pressable
-          key={v.id}
-          style={[styles.card, v.id === selectedVehicleId && styles.active]}
-          onPress={() => selectVehicle(v.id)}
-          onLongPress={() => navigation.navigate('VehicleForm', { vehicleId: v.id })}>
-          <Text style={styles.title}>
-            {v.brand} {v.model}
-          </Text>
-          <Text style={styles.sub}>
-            {v.year} · {v.fuelType} · {v.plate}
-          </Text>
-        </Pressable>
-      ))}
-      <CustomButton title="Yeni araç ekle" onPress={() => navigation.navigate('VehicleForm')} />
-    </ScrollView>
+    <View style={styles.screen}>
+      <FlatList
+        data={vehicles}
+        keyExtractor={item => item.id}
+        renderItem={({ item }) => {
+          const active = item.id === selectedVehicleId;
+          const fillCount = fills.filter(f => f.vehicleId === item.id).length;
+          return (
+            <Pressable
+              style={[styles.card, active && styles.active]}
+              onPress={() => selectVehicle(item.id)}
+              onLongPress={() => navigation.navigate('VehicleForm', { vehicleId: item.id })}>
+              <View style={styles.main}>
+                <Text style={styles.title}>
+                  {item.brand} {item.model}
+                </Text>
+                <Text style={styles.sub}>
+                  {item.year} · {item.fuelType} · {item.plate} · {fillCount} dolum
+                </Text>
+              </View>
+              <Pressable
+                hitSlop={8}
+                style={styles.edit}
+                onPress={() => navigation.navigate('VehicleForm', { vehicleId: item.id })}>
+                <Text style={styles.editText}>Düzenle</Text>
+              </Pressable>
+            </Pressable>
+          );
+        }}
+        ListEmptyComponent={<EmptyView title="Kayıtlı araç yok" message="Aşağıdan ilk aracını ekle." />}
+        ListFooterComponent={
+          <View style={styles.footer}>
+            <CustomButton title="Yeni araç ekle" onPress={() => navigation.navigate('VehicleForm')} />
+            {vehicles.length >= 2 ? (
+              <CustomButton
+                title="Araçları karşılaştır"
+                variant="secondary"
+                onPress={() => navigation.navigate('Compare')}
+              />
+            ) : null}
+            <Text style={styles.hint}>Bir araca dokun: seçili araç olur. Uzun bas: düzenle.</Text>
+          </View>
+        }
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.background },
-  content: { padding: SPACING.md },
+  screen: { flex: 1, backgroundColor: COLORS.background, padding: SPACING.md },
   card: {
+    flexDirection: 'row',
+    alignItems: 'center',
     padding: SPACING.md,
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.surface,
@@ -52,6 +86,11 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   active: { borderColor: COLORS.primary },
+  main: { flex: 1 },
   title: { fontSize: FONT_SIZES.title, fontWeight: '800', color: COLORS.text },
   sub: { fontSize: FONT_SIZES.small, color: COLORS.textMuted, marginTop: 2 },
+  edit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: SPACING.sm },
+  editText: { color: COLORS.primary, fontWeight: '700' },
+  footer: { marginTop: SPACING.md },
+  hint: { fontSize: FONT_SIZES.small, color: COLORS.textMuted, textAlign: 'center', marginTop: SPACING.sm },
 });
