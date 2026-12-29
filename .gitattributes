@@ -1,0 +1,6 @@
+# Satır sonları: depoda her zaman LF (Windows/Mac farkı commitleri bozmasın)
+* text=auto eol=lf
+*.bat -text
+*.jar binary
+*.png binary
+*.keystore binary
