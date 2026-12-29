@@ -8,6 +8,7 @@ import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import FillFormScreen from '../screens/FillFormScreen';
 import VehicleFormScreen from '../screens/VehicleFormScreen';
+import CompareScreen from '../screens/CompareScreen';
 import { LoadingView } from '../components/StatusViews';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -36,6 +37,7 @@ export default function AppNavigator() {
               component={VehicleFormScreen}
               options={({ route }) => ({ title: route.params?.vehicleId ? 'Aracı düzenle' : 'Yeni araç' })}
             />
+            <Stack.Screen name="Compare" component={CompareScreen} options={{ title: 'Araç karşılaştırma' }} />
           </>
         ) : (
           // Giriş yapılmamışsa: sadece giriş ve kayıt

@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useVehicleFills } from '../hooks/useVehicleFills';
 import { useFuelPrices } from '../hooks/useFuelPrices';
+import VehiclePicker from '../components/VehiclePicker';
 import StatTile from '../components/StatTile';
 import FuelPriceCard from '../components/FuelPriceCard';
 import CustomButton from '../components/CustomButton';
@@ -45,6 +46,7 @@ export default function HomeScreen({ navigation }: Props) {
         </View>
       ) : (
         <>
+          <VehiclePicker />
           <Text style={styles.vehicleName}>
             {vehicle.brand} {vehicle.model}
             <Text style={styles.vehicleMeta}> · {vehicle.fuelType} · {vehicle.plate}</Text>
