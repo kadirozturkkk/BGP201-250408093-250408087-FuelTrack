@@ -68,6 +68,11 @@ export default function HomeScreen({ navigation }: Props) {
             <StatTile label="Dolum sayısı" value={String(stats.fillCount)} unit="adet" />
           </View>
           <CustomButton title="Yakıt aldım" onPress={() => navigation.navigate('FillForm')} />
+          <CustomButton
+            title="Dolum haritası"
+            variant="secondary"
+            onPress={() => navigation.navigate('FillMap')}
+          />
         </>
       )}
 

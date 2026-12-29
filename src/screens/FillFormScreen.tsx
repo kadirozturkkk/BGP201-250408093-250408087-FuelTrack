@@ -26,6 +26,7 @@ import {
 } from '../utils/validation';
 import { formatNumber, todayString } from '../utils/format';
 import { priceForFuel } from '../services/fuelPriceApi';
+import { Coordinates, getCurrentLocation, requestLocationPermission } from '../services/location';
 import { COLORS, FONT_SIZES, SPACING } from '../constants/theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FillForm'>;
@@ -43,6 +44,12 @@ export default function FillFormScreen({ navigation, route }: Props) {
     totalPrice: editing ? String(editing.totalPrice) : '',
   });
   const [isFull, setIsFull] = useState(editing?.isFull ?? true);
+  const [location, setLocation] = useState<Coordinates | null>(
+    editing?.latitude !== undefined && editing?.longitude !== undefined
+      ? { latitude: editing.latitude, longitude: editing.longitude }
+      : null,
+  );
+  const [locationMessage, setLocationMessage] = useState('');
   const [errors, setErrors] = useState<FormErrors<FillFormValues>>({});
   const [saving, setSaving] = useState(false);
   const litersRef = useRef<TextInputInstance>(null);
@@ -70,6 +77,20 @@ export default function FillFormScreen({ navigation, route }: Props) {
     }
   };
 
+  const addLocation = async () => {
+    setLocationMessage('');
+    const granted = await requestLocationPermission();
+    if (!granted) {
+      setLocationMessage('Konum izni verilmedi. Kayıt konumsuz da eklenebilir.');
+      return;
+    }
+    try {
+      setLocation(await getCurrentLocation());
+    } catch (error) {
+      setLocationMessage((error as Error).message);
+    }
+  };
+
   const handleSave = async () => {
     const newErrors = validateFillForm(values, isFirstFill);
     setErrors(newErrors);
@@ -86,6 +107,8 @@ export default function FillFormScreen({ navigation, route }: Props) {
           liters: parseNumber(values.liters),
           totalPrice: parseNumber(values.totalPrice),
           isFull,
+          latitude: location?.latitude,
+          longitude: location?.longitude,
         },
         editing?.id,
       );
@@ -158,6 +181,13 @@ export default function FillFormScreen({ navigation, route }: Props) {
           <Text style={styles.switchLabel}>Depoyu fulledim</Text>
           <Switch value={isFull} onValueChange={setIsFull} trackColor={{ true: COLORS.primary, false: COLORS.border }} />
         </View>
+
+        <CustomButton
+          title={location ? 'Konum eklendi ✓ (güncelle)' : 'Konumu ekle'}
+          variant="secondary"
+          onPress={addLocation}
+        />
+        {locationMessage ? <Text style={styles.warning}>{locationMessage}</Text> : null}
 
         <CustomButton title={editing ? 'Değişiklikleri kaydet' : 'Kaydı ekle'} onPress={handleSave} loading={saving} />
         {editing ? <CustomButton title="Kaydı sil" variant="danger" onPress={handleDelete} /> : null}
