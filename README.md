@@ -59,7 +59,7 @@ Navigasyon: React Navigation **Stack + Bottom Tab**.
 
 ## Kurulum ve çalıştırma
 
-Gerekenler: Node.js 22.11+ (Firebase paketleri 24+ öneriyor), JDK 17, Android Studio (Android SDK). Telefonda USB hata ayıklama açık olmalı.
+Gerekenler: Node.js 22.13+ (24 önerilir), JDK 17, Android Studio (Android SDK). Telefonda USB hata ayıklama açık olmalı.
 
 ```bash
 git clone https://github.com/<kullanici>/BGP201-250408093-250408087-FuelTrack
@@ -91,10 +91,28 @@ npm test           # tüketim, doğrulama ve API ayrıştırma testleri
 
 ### Telefona APK olarak kurma
 
+**Yol 1 — GitHub Actions (Android Studio gerekmez):**
+
+1. Repo > Settings > Secrets and variables > Actions > **New repository secret** ile `.env.example` içindeki 6 değeri aynı adlarla ekle.
+2. `main` dalına her push'ta `.github/workflows/android-apk.yml` APK'yı derler (Actions sekmesinden **Run workflow** ile elle de başlatılabilir).
+3. Actions > son çalışma > **Artifacts > FuelTrack-apk** indir, zip'ten çıkan `app-release.apk` dosyasını telefona at ve kur ("bilinmeyen kaynaklar" izni istenebilir).
+
+**Yol 2 — Kendi bilgisayarında:**
+
 ```bash
 cd android && ./gradlew assembleRelease
 # çıktı: android/app/build/outputs/apk/release/app-release.apk
 ```
+
+APK, JavaScript kodunu içinde taşır; açılması için bilgisayar veya kablo gerekmez. Giriş, Firestore, yakıt fiyatları ve harita için internet bağlantısı gerekir.
+
+## Sunum (15. hafta) kontrol listesi
+
+- [ ] APK sunum telefonunda kurulu ve açılıyor
+- [ ] Demo hesabıyla giriş yapılmış; en az 2 araç ve her birinde birkaç dolum (2+ full) var
+- [ ] En az bir dolumda konum kayıtlı (harita boş görünmesin)
+- [ ] Telefonda internet var; yakıt fiyatları yükleniyor
+- [ ] Gösterilecek akış: giriş → ana sayfa → yakıt aldım → geçmiş/filtre → istatistik → karşılaştırma → harita → profil/çıkış
 
 ## Ekran görüntüleri
 
