@@ -6,6 +6,7 @@ import HomeScreen from '../screens/HomeScreen';
 import FillHistoryScreen from '../screens/FillHistoryScreen';
 import VehiclesScreen from '../screens/VehiclesScreen';
 import StatsScreen from '../screens/StatsScreen';
+import ProfileScreen from '../screens/ProfileScreen';
 import { COLORS, FONT_SIZES } from '../constants/theme';
 
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -39,6 +40,7 @@ export default function TabNavigator() {
       <Tab.Screen name="History" component={FillHistoryScreen} options={{ title: 'Geçmiş' }} />
       <Tab.Screen name="Vehicles" component={VehiclesScreen} options={{ title: 'Araçlar' }} />
       <Tab.Screen name="Stats" component={StatsScreen} options={{ title: 'İstatistik' }} />
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} />
     </Tab.Navigator>
   );
 }
