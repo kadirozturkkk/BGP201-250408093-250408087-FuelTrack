@@ -1,39 +1,22 @@
-import { PermissionsAndroid, Platform } from 'react-native';
-import Geolocation from '@react-native-community/geolocation';
+import * as Location from 'expo-location';
 
 export interface Coordinates {
   latitude: number;
   longitude: number;
 }
 
-// Android'de konum izni ister. İzin verilmezse false döner.
+// Konum izni ister (Android ve iOS). İzin verilmezse false döner.
 export async function requestLocationPermission(): Promise<boolean> {
-  if (Platform.OS !== 'android') {
-    return true; // iOS izni Geolocation kendisi sorar
-  }
-  const result = await PermissionsAndroid.request(
-    PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-    {
-      title: 'Konum izni',
-      message: 'Yakıt aldığın yeri haritada göstermek için konumuna erişmek istiyoruz.',
-      buttonPositive: 'İzin ver',
-      buttonNegative: 'Vazgeç',
-    },
-  );
-  return result === PermissionsAndroid.RESULTS.GRANTED;
+  const { status } = await Location.requestForegroundPermissionsAsync();
+  return status === 'granted';
 }
 
 // Anlık konumu bir kez alır
-export function getCurrentLocation(): Promise<Coordinates> {
-  return new Promise((resolve, reject) => {
-    Geolocation.getCurrentPosition(
-      position =>
-        resolve({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        }),
-      () => reject(new Error('Konum alınamadı. Konum servisinin açık olduğundan emin ol.')),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
-    );
-  });
+export async function getCurrentLocation(): Promise<Coordinates> {
+  try {
+    const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    return { latitude: position.coords.latitude, longitude: position.coords.longitude };
+  } catch {
+    throw new Error('Konum alınamadı. Konum servisinin açık olduğundan emin ol.');
+  }
 }

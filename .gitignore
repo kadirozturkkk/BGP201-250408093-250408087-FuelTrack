@@ -76,3 +76,7 @@ yarn-error.log
 
 # Gizli anahtarlar (Firebase) — depoya yüklenmez
 .env
+
+# Expo
+.expo/
+dist/

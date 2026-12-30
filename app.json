@@ -1,4 +1,28 @@
 {
-  "name": "FuelTrack",
-  "displayName": "FuelTrack"
+  "expo": {
+    "name": "FuelTrack",
+    "slug": "fueltrack",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Yakıt aldığın yeri haritada göstermek için konumunu kullanırız."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"]
+    },
+    "plugins": [
+      ["expo-location", { "locationWhenInUsePermission": "Yakıt aldığın yeri haritada göstermek için konumunu kullanırız." }]
+    ]
+  }
 }
