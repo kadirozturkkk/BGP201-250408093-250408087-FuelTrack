@@ -6,7 +6,6 @@ import {
   updateProfile,
   User,
 } from 'firebase/auth';
-import { FirebaseError } from 'firebase/app';
 import { auth } from './firebase';
 import { AppUser } from '../types';
 
@@ -19,28 +18,8 @@ export function toAppUser(user: User): AppUser {
   };
 }
 
-// Firebase hata kodlarını Türkçe mesaja çevirir
-export function getAuthErrorMessage(error: unknown): string {
-  if (error instanceof FirebaseError) {
-    switch (error.code) {
-      case 'auth/email-already-in-use':
-        return 'Bu e-posta ile zaten bir hesap var';
-      case 'auth/invalid-email':
-        return 'E-posta adresi geçersiz';
-      case 'auth/weak-password':
-        return 'Şifre çok zayıf';
-      case 'auth/invalid-credential':
-      case 'auth/wrong-password':
-      case 'auth/user-not-found':
-        return 'E-posta veya şifre hatalı';
-      case 'auth/network-request-failed':
-        return 'İnternet bağlantısı yok';
-      case 'auth/too-many-requests':
-        return 'Çok fazla deneme yapıldı, biraz sonra tekrar deneyin';
-    }
-  }
-  return 'Beklenmeyen bir hata oluştu';
-}
+// Hata mesajı çevirisi utils/authErrors.ts içinde (test edilebilsin diye ayrı)
+export { authErrorMessage as getAuthErrorMessage } from '../utils/authErrors';
 
 export async function registerUser(name: string, email: string, password: string): Promise<AppUser> {
   const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
